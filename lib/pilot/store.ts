@@ -27,6 +27,8 @@ export interface PilotStore {
   /** Newest first. */
   listFeedback(limit?: number): Promise<PilotFeedback[]>;
   readFile(path: string): Promise<Uint8Array>;
+  /** Removes one stored file. A file that is already gone counts as removed. */
+  deleteFile(path: string): Promise<void>;
   /** Insert or replace a lead (one per email). */
   saveLead(lead: PilotLead): Promise<void>;
   getLead(id: string): Promise<PilotLead | null>;
@@ -95,6 +97,7 @@ export function memoryStore(): PilotStore {
       if (!f) throw new Error("File not found.");
       return f;
     },
+    async deleteFile(path) { mem.files.delete(path); },
     async getSettings() { return gs.__pilotSettings ? plain(gs.__pilotSettings) : null; },
     async saveSettings(st) { gs.__pilotSettings = plain(st); },
     async saveLead(lead) { mem.leads.set(lead.id, plain(lead)); },
@@ -157,6 +160,7 @@ export async function supabaseStore(): Promise<PilotStore> {
       catch (e) { console.error("[pilot] feedback read failed (has supabase/pilot.sql been run again?)", e); return []; }
     },
     readFile: (path) => downloadObject(path),
+    deleteFile: (path) => deleteObject(path),
     async getSettings() {
       // If the settings table hasn't been created yet, behave as "nothing saved" so the pilot keeps running on the environment defaults.
       try { return (await selectRows<{ data: StoredSettings }>("pilot_settings", "select=data&id=eq.main&limit=1"))[0]?.data ?? null; } catch (e) { console.error("[pilot] settings read failed (has supabase/pilot.sql been run again?)", e); return null; }

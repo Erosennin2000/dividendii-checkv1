@@ -47,7 +47,7 @@ export function sendStatusOf(s: Pick<PilotSubmission, "holdings" | "emails">): "
   return ok.length === ids.length ? "sent" : ok.length ? "partial" : "failed";
 }
 
-/** Sends one registrar's email with its two PDFs. Never throws: the outcome is the record. */
+/** Sends one registrar's email with its two PDFs and any extra documents the shareholder added. Never throws: the outcome is the record. */
 async function sendToRegistrar(sub: PilotSubmission, registrarId: PilotRegistrarId, deps: Deps, settings: PilotSettings, chase?: { note: string }): Promise<EmailRecord> {
   const env = pilotEnv(settings);
   const reg = pilotRegistrar(registrarId)!;
@@ -59,7 +59,7 @@ async function sendToRegistrar(sub: PilotSubmission, registrarId: PilotRegistrar
   try {
     if (!to) throw new Error("No test inbox is set, so there is nowhere to send test emails. Add one under Settings.");
     const files = sub.files.filter((f) => f.registrarId === registrarId);
-    const attachments = await Promise.all(files.map(async (f) => ({ filename: f.filename, content: await deps.store.readFile(f.path), contentType: "application/pdf" })));
+    const attachments = await Promise.all(files.map(async (f) => ({ filename: f.filename, content: await deps.store.readFile(f.path), contentType: f.contentType ?? "application/pdf" })));
     const body = chase ? chaseEmail(sub, registrarId, chase.note, settings) : registrarEmail(sub, registrarId, settings);
     const banner = live ? "" : `TEST MODE: this would have gone to ${regEmail}. It was sent to ${to} instead.\n\n`;
     const res = await deps.mailer.send({

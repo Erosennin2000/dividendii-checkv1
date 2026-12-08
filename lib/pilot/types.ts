@@ -44,10 +44,20 @@ export interface StoredFile {
   /** "forms-coronation", "authority-first" ... */
   name: string;
   registrarId: PilotRegistrarId;
-  kind: "mandate" | "authority";
+  kind: "mandate" | "authority" | "extra";
   /** Storage path (Supabase bucket) or in-memory key. */
   path: string;
   filename: string;
+  /** Extra documents only. The generated PDFs are always application/pdf. */
+  contentType?: string;
+  /** Extra documents only: "Share certificate", "Change of name document", ... */
+  label?: string;
+  /** Extra documents only: the company it is for, or null when it applies to every holding. */
+  forCompany?: string | null;
+  /** Extra documents only: which upload it came from (a general document is stored once per registrar under the same number). */
+  upload?: number;
+  /** Extra documents only: size in bytes. */
+  bytes?: number;
 }
 
 /** "queued": saved, emails not sent yet. "sending": being sent right now. */

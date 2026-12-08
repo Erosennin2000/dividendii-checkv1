@@ -10,7 +10,7 @@ export function draftExpired(lastActive: number | null | undefined, now: number 
   return now - lastActive > ttl;
 }
 
-/** The most sensitive typed answers are not kept in the browser. After a refresh the person types the BVN again. */
-export function draftSafeProfile<T extends { bvn?: string }>(profile: T): T {
-  return { ...profile, bvn: "" };
+/** The most sensitive typed answers are not kept in the browser. After a refresh the person types the BVN (and NIN) again. */
+export function draftSafeProfile<T extends { bvn?: string; nin?: string }>(profile: T): T {
+  return { ...profile, bvn: "", ...("nin" in profile ? { nin: "" } : {}) };
 }

@@ -108,9 +108,9 @@ const q = (v: string | number) => `"${String(v ?? "").replace(/"/g, '""')}"`;
 
 /** One row per submission, for chasing in a spreadsheet. */
 export function submissionsCsv(list: PilotSubmission[]): string {
-  const head = ["Reference", "Submitted", "Mode", "Name", "Email", "Phone", "BVN", "Bank", "Account", "Registrars", "Companies", "Payment", "Amount due (NGN)", "Payment status", "Email status", "Address now", "Address at purchase", "Next of kin at purchase", "Note"];
+  const head = ["Reference", "Submitted", "Mode", "Name", "Email", "Phone", "BVN", "NIN", "Bank", "Account", "Registrars", "Companies", "Payment", "Amount due (NGN)", "Payment status", "Email status", "Address now", "Address at purchase", "Next of kin at purchase", "Note"];
   const rows = list.map((s) => [
-    s.ref, s.createdAt, s.mode, `${s.profile.firstName} ${s.profile.surname}`, s.profile.email, s.profile.phone1, s.profile.bvn, s.profile.bankName, s.profile.accountNumber,
+    s.ref, s.createdAt, s.mode, `${s.profile.firstName} ${s.profile.surname}`, s.profile.email, s.profile.phone1, s.profile.bvn, s.profile.nin ?? "", s.profile.bankName, s.profile.accountNumber,
     [...new Set(s.holdings.map((h) => h.registrar))].join("; "), s.holdings.map((h) => h.company).join("; "),
     s.payment.method === "pay_ahead" ? "Pay ahead" : "Direct debit after", s.payment.amountDue, s.payment.status, s.sendStatus,
     [s.profile.address, s.profile.city, s.profile.state].filter(Boolean).join(", "), s.atPurchase.address,

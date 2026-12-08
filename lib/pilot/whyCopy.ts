@@ -55,6 +55,11 @@ export const WHY = {
     where: "Don't know it? Dial *565*0# on the phone number linked to your bank.",
     link: { text: "How we use and protect your data (privacy notice)", href: "https://www.dividendii.com/legal#privacy" },
   },
+  nin: {
+    title: "Your NIN (optional)",
+    why: "Some registrars ask for your National Identification Number when they cannot match your name to the register. It is not printed on the forms we send. We keep it with your details and give it to a registrar only if they ask for it. You can leave it blank.",
+    link: { text: "How we use and protect your data (privacy notice)", href: "https://www.dividendii.com/legal#privacy" },
+  },
   account: {
     title: "Your account number",
     why: "The registrar pays your dividend into this account, so one wrong digit sends it nowhere or to someone else. We check the number with your bank and show the name it holds, so you can catch a mistake before you send.",

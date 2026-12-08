@@ -82,7 +82,7 @@ function shell(body: string) {
   return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;color:#1c2330;max-width:620px">${body}</div>`;
 }
 
-/** The email a registrar receives: the shareholder's details and holdings in the body, mandate form and Power of Attorney attached. */
+/** The email a registrar receives: the shareholder's details and holdings in the body, mandate form and Power of Attorney attached, plus any optional documents the shareholder added. */
 export function registrarEmail(s: PilotSubmission, registrarId: string, settings: PilotSettings = defaultSettings()): Pick<MailMessage, "subject" | "text" | "html"> {
   const BRAND = settings.brandName;
   const note = settings.registrarNote.trim();
@@ -93,6 +93,9 @@ export function registrarEmail(s: PilotSubmission, registrarId: string, settings
   const a = s.atPurchase;
   const kin = [a.nextOfKinName, a.nextOfKinRelationship && `(${a.nextOfKinRelationship})`, a.nextOfKinPhone].filter(Boolean).join(" ");
   const byHand = form?.unlisted ?? [];
+  // Optional documents the shareholder added on the last step. They are attached exactly as uploaded.
+  const extras = s.files.filter((f) => f.registrarId === registrarId && f.kind === "extra");
+  const extraLabel = (f: (typeof extras)[number]) => `${f.label ?? "Document"} ${f.forCompany ? `(for ${f.forCompany})` : "(applies to all the holdings above)"}`;
 
   const subject = `E-dividend mandate and Power of Attorney: ${s.profile.surname.toUpperCase()} ${s.profile.firstName} (${companies.length} ${companies.length === 1 ? "holding" : "holdings"}) [${s.ref}]`;
 
@@ -104,6 +107,7 @@ export function registrarEmail(s: PilotSubmission, registrarId: string, settings
     `Attached:`,
     `1. The completed e-dividend mandate form, with passport photograph and signature.`,
     `2. A Power of Attorney signed by the shareholder, authorising ${BRAND} to submit the mandate and correspond with you for these holdings only. Payment is to go directly to the shareholder's bank account.`,
+    ...(extras.length ? [`3. Additional documents the shareholder supplied, attached exactly as received:`, ...extras.map((f) => `   - ${extraLabel(f)}`)] : []),
     ``,
     `Holdings:`,
     ...companies.map((c, i) => `${i + 1}. ${c}`),
@@ -127,7 +131,8 @@ export function registrarEmail(s: PilotSubmission, registrarId: string, settings
     `<p>Dear ${esc(reg.name)},</p>` +
     `<p>${esc(BRAND)} is sending this on behalf of <b>${esc(name.toUpperCase())}</b>, who holds shares in the companies below on your register.</p>` +
     `<p><b>Attached</b></p><ol><li>The completed e-dividend mandate form, with passport photograph and signature.</li>` +
-    `<li>A Power of Attorney signed by the shareholder, authorising ${esc(BRAND)} to submit the mandate and correspond with you for these holdings only. Payment is to go directly to the shareholder's bank account.</li></ol>` +
+    `<li>A Power of Attorney signed by the shareholder, authorising ${esc(BRAND)} to submit the mandate and correspond with you for these holdings only. Payment is to go directly to the shareholder's bank account.</li>` +
+    (extras.length ? `<li>Additional documents the shareholder supplied, attached exactly as received:<ul>${extras.map((f) => `<li>${esc(extraLabel(f))}</li>`).join("")}</ul></li>` : "") + `</ol>` +
     `<p><b>Holdings</b></p><ol>${companies.map((c) => `<li>${esc(c)}</li>`).join("")}</ol>` +
     ((s.variants ?? []).length ? `<p><b>The name may appear on your register as:</b> ${esc((s.variants ?? []).join("; "))}.</p>` : "") +
     (byHand.length ? `<p><b>Not printed on your form, please note by hand:</b> ${esc(byHand.join("; "))}.</p>` : "") +

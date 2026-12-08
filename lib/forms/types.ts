@@ -49,6 +49,8 @@ export interface FormProfile {
   phone1: string;
   phone2: string;
   email: string;
+  /** National Identification Number. Optional. Kept for staff; it is not printed on any registrar form. */
+  nin?: string;
 }
 
 export interface Holding {

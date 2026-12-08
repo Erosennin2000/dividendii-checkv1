@@ -3,6 +3,7 @@ import { getMailer } from "@/lib/pilot/mail";
 import { effectiveSettings } from "@/lib/pilot/settings";
 import { tooMany } from "@/lib/pilot/rateLimit";
 import { getPilotStore } from "@/lib/pilot/store";
+import { dropExtraFiles } from "@/lib/pilot/extraDocs";
 import { createPilot, findReusable } from "@/lib/pilot/submit";
 import { verifyToken } from "@/lib/pilot/token";
 import { PilotValidationError, parsePilotInput } from "@/lib/pilot/validate";
@@ -38,6 +39,8 @@ export async function POST(req: Request) {
       meta: { ip, device: req.headers.get("user-agent") ?? "" },
       reuse: earlier ? { id: earlier.id, ref: earlier.ref, createdAt: earlier.createdAt } : undefined,
     });
+    // The record was rebuilt without extra documents; the form uploads them again. Remove the stored copies from the earlier attempt.
+    if (earlier) await dropExtraFiles(earlier.files ?? [], store);
     return NextResponse.json({
       id: sub.id,
       ref: sub.ref,

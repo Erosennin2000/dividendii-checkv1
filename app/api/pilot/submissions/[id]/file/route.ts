@@ -5,7 +5,7 @@ import { getPilotStore } from "@/lib/pilot/store";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Staff only: one of the PDFs that went out, e.g. ?name=mandate-coronation or ?name=authority-first. */
+/** Staff only: one of the files that went out, e.g. ?name=mandate-coronation, ?name=authority-first or ?name=extra-1-first. */
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
   try {
@@ -17,7 +17,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     if (!sub || !file) throw new AdminError(404, "That file isn't on this submission.");
     const bytes = await store.readFile(file.path);
     return new NextResponse(Buffer.from(bytes), {
-      headers: { "content-type": "application/pdf", "content-disposition": `${new URL(req.url).searchParams.get("inline") ? "inline" : "attachment"}; filename="${file.filename}"` },
+      headers: { "content-type": file.contentType ?? "application/pdf", "content-disposition": `${new URL(req.url).searchParams.get("inline") ? "inline" : "attachment"}; filename="${file.filename}"` },
     });
   } catch (e) {
     if (e instanceof AdminError) return NextResponse.json({ error: e.message }, { status: e.status });

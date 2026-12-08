@@ -11,7 +11,7 @@ export class PilotValidationError extends Error {
   }
 }
 
-const PROFILE_KEYS: (keyof FormProfile)[] = ["surname", "firstName", "otherNames", "bvn", "bankName", "accountNumber", "address", "city", "state", "country", "previousAddress", "chn", "phone1", "phone2", "email"];
+const PROFILE_KEYS: (keyof FormProfile)[] = ["surname", "firstName", "otherNames", "bvn", "bankName", "accountNumber", "address", "city", "state", "country", "previousAddress", "chn", "phone1", "phone2", "email", "nin"];
 
 /** Most other spellings of a name we accept. The form stops at this number and says so. */
 export const MAX_VARIANTS = 20;
@@ -30,6 +30,7 @@ export function pilotProblemsByStep(i: PilotInput): Record<PilotStep, string[]> 
   if (!isElevenDigits(i.profile.bvn)) p[3].push("your 11-digit BVN");
   if (!has(i.profile.bankName)) p[3].push("your bank");
   if (!isNuban(i.profile.accountNumber)) p[3].push("your 10-digit account number");
+  if (has(i.profile.nin ?? "") && !isElevenDigits(i.profile.nin ?? "")) p[3].push("an 11-digit NIN, or leave the NIN blank");
   if (!has(i.profile.address)) p[3].push("your current address");
   if (!has(i.profile.city) || !has(i.profile.state)) p[3].push("your city and state");
   if (!normalizeNgPhone(i.profile.phone1)) p[3].push("a Nigerian mobile number");
@@ -55,6 +56,7 @@ export function parsePilotInput(raw: unknown, opts: { isOpen?: (registrarId: str
   const rp = (b.profile ?? {}) as Record<string, unknown>;
   const profile = Object.fromEntries(PROFILE_KEYS.map((k) => [k, clean(rp[k], k === "address" || k === "previousAddress" ? 300 : 120)])) as unknown as FormProfile;
   profile.bvn = profile.bvn.replace(/\D/g, "");
+  profile.nin = (profile.nin ?? "").replace(/\D/g, "");
   profile.accountNumber = profile.accountNumber.replace(/\D/g, "");
   profile.email = profile.email.toLowerCase();
   profile.chn = profile.chn.toUpperCase().replace(/\s/g, "");

@@ -43,7 +43,10 @@ function Preview({ sub, registrarId, onClose, onChase, busy }: {
 }) {
   const reg = PILOT_REGISTRARS.find((r) => r.id === registrarId)!;
   const companies = sub.holdings.filter((h) => h.registrarId === registrarId);
-  const files = (["mandate", "authority"] as const).map((k) => sub.files.find((f) => f.registrarId === registrarId && f.kind === k)).filter(Boolean) as PilotSubmission["files"];
+  const files = [
+    ...(["mandate", "authority"] as const).map((k) => sub.files.find((f) => f.registrarId === registrarId && f.kind === k)),
+    ...sub.files.filter((f) => f.registrarId === registrarId && f.kind === "extra"), // optional documents the shareholder added
+  ].filter(Boolean) as PilotSubmission["files"];
   const [which, setWhich] = useState(files[0]?.name ?? "");
   const [url, setUrl] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -66,7 +69,7 @@ function Preview({ sub, registrarId, onClose, onChase, busy }: {
       <div className="card" style={{ width: "min(1040px, 100%)", display: "grid", gridTemplateColumns: "minmax(0,1fr) 300px", gap: 20 }}>
         <div style={{ minWidth: 0 }}>
           <div className="tabs" role="tablist" style={{ marginBottom: 12 }}>
-            {files.map((f) => <button key={f.name} className="tab" role="tab" aria-selected={which === f.name} onClick={() => setWhich(f.name)}>{f.kind === "mandate" ? "Mandate form" : "Power of Attorney"}</button>)}
+            {files.map((f) => <button key={f.name} className="tab" role="tab" aria-selected={which === f.name} onClick={() => setWhich(f.name)}>{f.kind === "mandate" ? "Mandate form" : f.kind === "authority" ? "Power of Attorney" : `${f.label ?? "Extra document"}${f.forCompany ? ` (${f.forCompany})` : ""}`}</button>)}
           </div>
           {err ? <div className="field-error">{err}</div> : url ? <iframe className="pdfview" style={{ height: "74vh" }} src={url} title={file?.filename} /> : <div className="center-note"><span className="spin" /></div>}
         </div>
@@ -90,7 +93,7 @@ function Preview({ sub, registrarId, onClose, onChase, busy }: {
           ) : <button className="btn" disabled={!sent || busy} onClick={() => setAsking(true)} title={sent ? "" : "Send the first email before chasing"}>Chase this registrar</button>}
           <div className="btn-row">
             {url && <a className="btn ghost sm" href={url} target="_blank" rel="noreferrer">Open in a tab</a>}
-            {file && <button className="btn ghost sm" onClick={() => downloadFile(sub.id, file.name, file.filename).catch((e) => setErr(errorMessage(e)))}>Download this PDF</button>}
+            {file && <button className="btn ghost sm" onClick={() => downloadFile(sub.id, file.name, file.filename).catch((e) => setErr(errorMessage(e)))}>Download this file</button>}
             <button className="btn quiet sm" onClick={onClose}>Close</button>
           </div>
         </div>
@@ -274,6 +277,7 @@ export default function PilotAdmin() {
                 <div className="row"><span className="k">Email</span><span className="v">{sel.profile.email}</span></div>
                 <div className="row"><span className="k">Mobile</span><span className="v">{sel.profile.phone1}</span></div>
                 <div className="row"><span className="k">BVN</span><span className="v">{sel.profile.bvn}</span></div>
+                <div className="row"><span className="k">NIN</span><span className="v">{sel.profile.nin || "Not given"}</span></div>
                 <div className="row"><span className="k">Bank</span><span className="v">{sel.profile.bankName} {sel.profile.accountNumber}</span></div>
                 <div className="row"><span className="k">Bank check</span><span className="v">{!sel.verification ? "Not run (Monnify live keys needed, or forms not sent yet)"
                   : sel.verification.status === "match" ? <>Account name matches the BVN record{sel.verification.percent != null ? ` (${sel.verification.percent}%)` : ""}</>
@@ -302,8 +306,9 @@ export default function PilotAdmin() {
                     {last?.error && <div className="field-error">{last.error}</div>}
                     {form?.unlisted.length ? <div className="tiny">Not on the form, listed in the email: {form.unlisted.join(", ")}</div> : null}
                     {form?.warnings.length ? <div className="tiny">{form.warnings.join(" ")}</div> : null}
+                    {sel.files.some((f) => f.registrarId === r.id && f.kind === "extra") && <div className="tiny"><b>Extra documents from the customer:</b> {sel.files.filter((f) => f.registrarId === r.id && f.kind === "extra").map((f) => `${f.label ?? "Document"}${f.forCompany ? ` (${f.forCompany})` : " (all holdings)"}`).join("; ")}</div>}
                     <div className="btn-row" style={{ marginTop: 8 }}>
-                      <button className="btn sm" onClick={() => setPreview({ id: sel.id, registrarId: r.id })}>Preview PDFs</button>
+                      <button className="btn sm" onClick={() => setPreview({ id: sel.id, registrarId: r.id })}>Preview files</button>
                       <button className="btn ghost sm" disabled={busy === `r-${r.id}`} onClick={() => run(sel.id, { action: "resend", registrarId: r.id }, `r-${r.id}`)}>{busy === `r-${r.id}` ? "Sending" : last?.status === "sent" ? "Send again" : last ? "Retry send" : "Send now"}</button>
                     </div>
                   </div>

@@ -1,5 +1,24 @@
-SEC portal box: adds a short box at the top of "Where do you hold shares?" with a link (new tab) to https://eportal.sec.gov.ng/non-mandated.
-Replace these 2 files in the Check app, then redeploy:
-  app/pilot/page.tsx
-  app/globals.css
-NOTE: these two files are the full current versions (they already include everything from the earlier Check zip), so use this zip on top of that one.
+Dividendii Check update v1.3: extra documents + NIN
+Date: 7 December 2026
+
+WHAT IS NEW
+1. Step 3 has an optional NIN box (11 digits, or blank). Staff see it in the admin page and in the CSV. It is NOT printed on any registrar form and is NOT put in any registrar email.
+2. Step 4 has an optional "Other documents" box: PDF, JPG or PNG, 4MB each, up to 5 documents, 8MB in all.
+   Each document is for "All my registrars" or for one company. It is sent unchanged to the right registrar(s), next to the mandate and the Power of Attorney, and the email names it.
+3. Admin page: the preview shows the extra documents as extra tabs; "Resend" and "Chase" include them; deleting a submission deletes them.
+
+NO DATABASE CHANGE. Do not run any SQL.
+
+HOW TO PUT IT ON THE TEST SITE FIRST
+1. Do NOT touch the live project yet.
+2. In the GitHub repo that feeds the TEST Vercel project (checktestenvironment), upload the files in this zip into the same folders (new files are new, the others replace the old ones).
+3. Wait for Vercel to finish deploying, then open https://checktestenvironment.vercel.app/check
+4. Fill the form with test details. Add the NIN, then at step 4 add a PDF and a photo as extra documents, one general and one for a single company.
+5. Pay with the Paystack test card. Check your test inbox: the registrar emails should have the extra files attached, with a line naming them.
+6. Open /check/admin, open the submission: you should see the NIN and the extra documents.
+7. Only after that, copy the same files to the LIVE repo. Before you do, note which deployment is live in Vercel (Deployments tab) so you can go back with one click.
+
+ALSO PLEASE ADD TO YOUR PRIVACY NOTICE: customers may upload extra documents (for example a share certificate), and a NIN, and we send the documents to the registrars they choose.
+
+Checked: tsc clean, 153 tests pass (139 old, 14 new), next build OK, and a real upload test against a running copy.
+Not checked: a real phone, real Paystack payment, real emails.

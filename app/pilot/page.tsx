@@ -8,6 +8,7 @@ import { CompanySearch } from "@/components/CompanySearch";
 import { LabelWithWhy, StepNote, Why } from "@/components/Why";
 import { Check, SelectField, TextField } from "@/components/Field";
 import { FileDrop } from "@/components/FileDrop";
+import { ExtraDocs, extraProblems, type ExtraItem } from "@/components/ExtraDocs";
 import { SignaturePad } from "@/components/SignaturePad";
 import { PhotoIcon, PlusIcon, XIcon } from "@/components/icons";
 import { BANK_GROUPS, OTHER_BANK, ALL_BANKS } from "@/lib/pilot/banks";
@@ -77,6 +78,8 @@ export default function PilotPage() {
   // Step 4
   const [photo, setPhoto] = useState<string | null>(null);
   const [signature, setSignature] = useState<string | null>(null);
+  // Optional extra documents. Held in this tab only, sent unchanged to the registrars.
+  const [extras, setExtras] = useState<ExtraItem[]>([]);
   const method: PaymentMethod = "pay_ahead";
   const [payAck, setPayAck] = useState(false);
   const [consent, setConsent] = useState(false);
@@ -153,6 +156,9 @@ export default function PilotPage() {
 
   const input: PilotInput = { profile, atPurchase: at, variants, holdings: held, photo, signature, payment: { method, acknowledged: payAck }, consent };
   const problems = pilotProblemsByStep(input);
+  const extraCompanies = held.map((h) => ({ company: h.company, registrar: PILOT_REGISTRARS.find((r) => r.id === h.registrarId)?.name ?? "" }));
+  const extraIssues = extraProblems(extras, extraCompanies);
+  const step4Problems = [...problems[4], ...extraIssues];
 
   const set = (k: keyof FormProfile) => (v: string) => setProfile((p) => ({ ...p, [k]: v }));
   const digits = (k: keyof FormProfile, n: number) => (v: string) => set(k)(v.replace(/\D/g, "").slice(0, n));
@@ -195,6 +201,15 @@ export default function PilotPage() {
     setBusy(true); setError(null);
     try {
       const r = await post<Result>("/api/pilot/submit", { ...input, token, website });
+      // Optional extra documents go up one at a time (a single request can't be over about 4.5MB), before the payment page opens.
+      for (const x of extras) {
+        const fd = new FormData();
+        fd.set("token", token ?? ""); fd.set("id", r.id); fd.set("docType", x.docType);
+        fd.set("scope", x.scope === "all" ? "all" : "company"); fd.set("company", x.scope === "all" ? "" : x.scope); fd.set("file", x.file);
+        const res = await fetch(withBase("/api/pilot/extras"), { method: "POST", body: fd });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(`${x.file.name}: ${d?.error ?? `couldn't be added (${res.status}).`} Nothing has been sent or charged. You can remove it and try again.`);
+      }
       if (cfg.payOnline) {
         // The forms are saved. Now the start fee: off to Paystack's page. The forms are sent once Paystack confirms the payment.
         try {
@@ -405,6 +420,8 @@ export default function PilotPage() {
               </p>
             );
           })()}
+          <TextField why="nin" label="NIN (optional)" value={profile.nin ?? ""} onChange={digits("nin", 11)} inputMode="numeric" placeholder="11 digits, or leave blank"
+            error={(profile.nin ?? "").length > 0 && (profile.nin ?? "").length < 11 ? "A NIN has exactly 11 digits. You can also leave it blank." : undefined} />
           <TextField why="address" label="Home address now" value={profile.address} onChange={set("address")} placeholder="House number, street and area" autoComplete="street-address" />
           <div className="field-row three">
             <TextField label="City or town" value={profile.city} onChange={set("city")} autoComplete="address-level2" />
@@ -444,6 +461,8 @@ export default function PilotPage() {
             </div>
           </section>
 
+          <ExtraDocs items={extras} onChange={setExtras} companies={extraCompanies} />
+
           <section className="card">
             <h2>Our fee, in plain words <Why k="fee" /></h2>
             <p className="tiny">You pay a small start fee now for each company. The registrar pays any dividend straight into your own account. Dividendii never holds your dividend.</p>
@@ -477,9 +496,9 @@ export default function PilotPage() {
             </div>
             <div className="pnav" style={{ marginTop: 0 }}>
               <button className="btn ghost" onClick={() => go(3)}>Back</button>
-              <button className="btn gold lg" disabled={busy || problems[4].length > 0} onClick={submit}>{busy ? <span className="spin" /> : cfg.payOnline ? `Pay ${nairaExact(total)} and send` : "Send my forms"}</button>
+              <button className="btn gold lg" disabled={busy || step4Problems.length > 0} onClick={submit}>{busy ? <span className="spin" /> : cfg.payOnline ? `Pay ${nairaExact(total)} and send` : "Send my forms"}</button>
             </div>
-            {problems[4].length > 0 && <p className="tiny" style={{ marginTop: 8 }}>Still needed: {problems[4].join(", ")}.</p>}
+            {step4Problems.length > 0 && <p className="tiny" style={{ marginTop: 8 }}>Still needed: {step4Problems.join(", ")}.</p>}
             {error && <div className="field-error">{error}</div>}
             <p className="tiny" style={{ marginTop: 12 }}>{cfg.payOnline ? "Nothing is sent until your payment is confirmed. Then we email the registrar for you, and send you a confirmation." : "Nothing is sent until you press the button. We email the registrar for you, and send you a confirmation."}</p>
           </section>
